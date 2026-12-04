@@ -1,0 +1,31 @@
+{% extends "notes/base.html" %}
+
+{% block title %}{{ note.title }} | Django Practice Notes{% endblock %}
+
+{% block content %}
+<article class="card">
+  <h2>{{ note.title }}</h2>
+  <p>
+    <span class="badge {% if note.is_done %}badge-done{% endif %}">
+      {% if note.is_done %}Done{% else %}Open{% endif %}
+    </span>
+  </p>
+
+  {% if note.content %}
+    <p>{{ note.content|linebreaksbr }}</p>
+  {% else %}
+    <p class="note-meta">No details provided.</p>
+  {% endif %}
+
+  <p class="note-meta">
+    Created: {{ note.created_at|date:"M j, Y, g:i a" }} ·
+    Updated: {{ note.updated_at|date:"M j, Y, g:i a" }}
+  </p>
+
+  <div class="note-actions">
+    <a href="{% url 'notes:edit' note.pk %}" class="btn btn-primary">Edit Note</a>
+    <a href="{% url 'notes:delete' note.pk %}" class="btn btn-danger">Delete Note</a>
+    <a href="{% url 'notes:list' %}" class="btn btn-secondary">Back to List</a>
+  </div>
+</article>
+{% endblock %}
