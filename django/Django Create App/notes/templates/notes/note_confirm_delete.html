@@ -1,0 +1,17 @@
+{% extends "notes/base.html" %}
+
+{% block title %}Delete {{ note.title }} | Django Practice Notes{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2 id="delete-note-heading">Delete Note</h2>
+  <p>Are you sure you want to delete <strong>"{{ note.title }}"</strong>?</p>
+  <form action="{% url 'notes:delete' note.pk %}" method="POST" aria-labelledby="delete-note-heading">
+    {% csrf_token %}
+    <div class="note-actions">
+      <button type="submit" class="btn btn-danger">Confirm Delete</button>
+      <a href="{% url 'notes:detail' note.pk %}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
