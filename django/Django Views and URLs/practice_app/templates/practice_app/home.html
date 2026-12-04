@@ -1,0 +1,18 @@
+{% extends "practice_app/base.html" %}
+
+{% block title %}Home - Django Practice{% endblock %}
+
+{% block content %}
+<h1>Django Views &amp; URLs Practice</h1>
+<p>Basic routes to practice:</p>
+<ul>
+    <li><a href="{% url 'practice:hello' %}">Simple HttpResponse</a> (<code>/hello/</code>)</li>
+    <li><a href="{% url 'practice:about' %}">Template with Context</a> (<code>/about/</code>)</li>
+    <li><a href="{% url 'practice:greet' name='Alice' %}">String URL Parameter</a> (<code>/greet/Alice/</code>)</li>
+    <li><a href="{% url 'practice:user-detail' user_id=10 %}">Integer URL Parameter</a> (<code>/user/10/</code>)</li>
+    <li><a href="{% url 'practice:search' %}?q=django">Query Parameter</a> (<code>/search/?q=django</code>)</li>
+    <li><a href="{% url 'practice:json' %}">JsonResponse</a> (<code>/json/</code>)</li>
+    <li><a href="{% url 'practice:go-home' %}">Redirect to Home</a> (<code>/go-home/</code>)</li>
+    <li><a href="{% url 'practice:cbv' %}">Basic Class-Based View</a> (<code>/cbv/</code>)</li>
+</ul>
+{% endblock %}

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Django Views & URLs{% endblock %}</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+        nav a { margin-right: 1rem; }
+        code { background: #f4f4f4; padding: 2px 6px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="{% url 'practice:home' %}">Home</a>
+        <a href="{% url 'practice:about' %}">About</a>
+        <a href="{% url 'practice:greet' name='Student' %}">Greet</a>
+    </nav>
+    <hr>
+    {% block content %}{% endblock %}
+</body>
+</html>
