@@ -1,0 +1,21 @@
+<article class="card">
+    <h3>
+        <a href="{{ book.get_absolute_url }}">{{ book.title }}</a>
+    </h3>
+    <p class="muted">
+        by {{ book.author.name }} &middot; {{ book.published_date|date:"M d, Y" }}
+    </p>
+    <p>{{ book.summary|default:"No summary provided."|truncatewords:20 }}</p>
+    <p>
+        <strong>${{ book.price|floatformat:2 }}</strong>
+        &middot; {{ book.pages }} page{{ book.pages|pluralize }}
+        ({{ book.reading_tier }})
+    </p>
+    <div>
+        {% for genre in book.genres.all %}
+            <span class="badge">{{ genre.name }}</span>
+        {% empty %}
+            <span class="muted">Uncategorized</span>
+        {% endfor %}
+    </div>
+</article>
