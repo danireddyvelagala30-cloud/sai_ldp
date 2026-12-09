@@ -1,0 +1,90 @@
+{% extends "notes/base.html" %}
+
+{% block title %}Practice Notes | Django Create App{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2 id="create-note-heading">Create a Note</h2>
+  <form action="{% url 'notes:list' %}" method="POST" aria-labelledby="create-note-heading">
+    {% csrf_token %}
+    <div class="field">
+      <label for="{{ form.title.id_for_label }}">Title <span aria-hidden="true">*</span></label>
+      {{ form.title }}
+      {{ form.title.errors }}
+    </div>
+    <div class="field">
+      <label for="{{ form.content.id_for_label }}">Details</label>
+      {{ form.content }}
+      {{ form.content.errors }}
+    </div>
+    <button type="submit" class="btn btn-primary">Create Note</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2 id="notes-list-heading">Practice Notes</h2>
+
+  <search>
+    <form action="{% url 'notes:list' %}" method="GET" class="search-row" aria-labelledby="notes-list-heading">
+      <div class="field">
+        <label for="search-q">Search notes</label>
+        <input
+          type="search"
+          id="search-q"
+          name="q"
+          value="{{ query }}"
+          placeholder="Filter by title or details..."
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+        >
+      </div>
+      <button type="submit" class="btn btn-secondary">Search</button>
+      {% if query %}
+        <a href="{% url 'notes:list' %}" class="btn btn-secondary">Clear</a>
+      {% endif %}
+    </form>
+  </search>
+
+  <p class="stats">
+    Total: {{ total_count }} · Done: {{ done_count }}
+    {% if query %} · Showing matches for "{{ query }}"{% endif %}
+  </p>
+
+  {% if notes %}
+    <ul class="note-list">
+      {% for note in notes %}
+        <li class="note-item {% if note.is_done %}is-done{% endif %}">
+          <div>
+            <h3 class="note-title">
+              <a href="{% url 'notes:detail' note.pk %}">{{ note.title }}</a>
+            </h3>
+            {% if note.content %}
+              <p>{{ note.content|truncatewords:20 }}</p>
+            {% endif %}
+            <div class="note-meta">
+              <span class="badge {% if note.is_done %}badge-done{% endif %}">
+                {% if note.is_done %}Done{% else %}Open{% endif %}
+              </span>
+              Created {{ note.created_at|date:"M j, Y, g:i a" }}
+            </div>
+          </div>
+
+          <div class="note-actions">
+            <form action="{% url 'notes:toggle' note.pk %}" method="POST">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-secondary">
+                {% if note.is_done %}Reopen{% else %}Mark Done{% endif %}
+              </button>
+            </form>
+            <a href="{% url 'notes:edit' note.pk %}" class="btn btn-secondary">Edit</a>
+            <a href="{% url 'notes:delete' note.pk %}" class="btn btn-danger">Delete</a>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No notes yet. Create your first practice note above!</p>
+  {% endif %}
+</section>
+{% endblock %}
