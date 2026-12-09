@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-Time FastAPI Task Manager</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .badge {
+      font-size: 0.85rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+    .badge.live { border-color: var(--ok); color: var(--ok); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    form {
+      display: grid;
+      gap: 0.75rem;
+    }
+    input, button {
+      font: inherit;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    input {
+      background: #0f172a;
+      color: var(--text);
+    }
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      border: none;
+    }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 0.75rem;
+    }
+    li.task {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+    }
+    .task-title { font-weight: 600; }
+    .task-title.done { text-decoration: line-through; color: var(--muted); }
+    .task-desc { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
+    .actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+    .events {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      color: var(--muted);
+      max-height: 150px;
+      overflow-y: auto;
+      display: grid;
+      gap: 0.3rem;
+    }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div>
+        <h1>Real-Time Task Manager</h1>
+        <small style="color: var(--muted);">
+          REST CRUD + WebSocket live sync &middot; <a href="/docs" target="_blank">Swagger Docs (/docs)</a>
+        </small>
+      </div>
+      <span id="ws-status" class="badge">Connecting...</span>
+    </header>
+
+    <section class="card">
+      <form id="create-form">
+        <input id="title-input" type="text" placeholder="Task title (required)" required maxlength="120" />
+        <input id="desc-input" type="text" placeholder="Description (optional)" maxlength="500" />
+        <button type="submit">Add Task (POST /tasks)</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top: 0; font-size: 1.1rem;">Tasks</h2>
+      <ul id="task-list"></ul>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top: 0; font-size: 1.1rem;">Live WebSocket Event Log</h2>
+      <div id="event-log" class="events"></div>
+    </section>
+  </main>
+
+  <script>
+    const taskListEl = document.getElementById("task-list");
+    const eventLogEl = document.getElementById("event-log");
+    const wsStatusEl = document.getElementById("ws-status");
+    const formEl = document.getElementById("create-form");
+    const titleInput = document.getElementById("title-input");
+    const descInput = document.getElementById("desc-input");
+
+    let tasks = [];
+
+    function logEvent(text) {
+      const line = document.createElement("div");
+      line.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+      eventLogEl.prepend(line);
+    }
+
+    function renderTasks() {
+      taskListEl.replaceChildren();
+      if (tasks.length === 0) {
+        const empty = document.createElement("li");
+        empty.style.color = "var(--muted)";
+        empty.textContent = "No tasks yet. Add one above!";
+        taskListEl.appendChild(empty);
+        return;
+      }
+
+      for (const task of tasks) {
+        const li = document.createElement("li");
+        li.className = "task";
+
+        const info = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = task.completed ? "task-title done" : "task-title";
+        title.textContent = `#${task.id} ${task.title}`;
+        info.appendChild(title);
+
+        if (task.description) {
+          const desc = document.createElement("div");
+          desc.className = "task-desc";
+          desc.textContent = task.description;
+          info.appendChild(desc);
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "secondary";
+        toggleBtn.textContent = task.completed ? "Undo" : "Done";
+        toggleBtn.addEventListener("click", () => toggleTask(task));
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "secondary";
+        editBtn.textContent = "Rename";
+        editBtn.addEventListener("click", () => renameTask(task));
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "danger";
+        deleteBtn.textContent = "Delete";
+        deleteBtn.addEventListener("click", () => deleteTask(task.id));
+
+        actions.append(toggleBtn, editBtn, deleteBtn);
+        li.append(info, actions);
+        taskListEl.appendChild(li);
+      }
+    }
+
+    async function toggleTask(task) {
+      await fetch(`/tasks/${task.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ completed: !task.completed }),
+      });
+    }
+
+    async function renameTask(task) {
+      const nextTitle = window.prompt("New task title:", task.title);
+      if (!nextTitle || !nextTitle.trim()) return;
+      await fetch(`/tasks/${task.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: nextTitle.trim() }),
+      });
+    }
+
+    async function deleteTask(id) {
+      await fetch(`/tasks/${id}`, { method: "DELETE" });
+    }
+
+    formEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = titleInput.value.trim();
+      const description = descInput.value.trim() || null;
+      if (!title) return;
+
+      const res = await fetch("/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, description }),
+      });
+      if (res.ok) {
+        titleInput.value = "";
+        descInput.value = "";
+      }
+    });
+
+    function connectWebSocket() {
+      const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+      const ws = new WebSocket(`${protocol}://${window.location.host}/ws/tasks`);
+
+      ws.onopen = () => {
+        wsStatusEl.textContent = "WebSocket Live";
+        wsStatusEl.classList.add("live");
+        logEvent("Connected to /ws/tasks");
+      };
+
+      ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.event === "connected") {
+          tasks = msg.data;
+          renderTasks();
+          logEvent(`Loaded ${tasks.length} existing task(s)`);
+        } else if (msg.event === "task_created") {
+          tasks = [msg.data, ...tasks];
+          renderTasks();
+          logEvent(`Created task #${msg.data.id}: "${msg.data.title}"`);
+        } else if (msg.event === "task_updated") {
+          tasks = tasks.map((t) => (t.id === msg.data.id ? msg.data : t));
+          renderTasks();
+          logEvent(`Updated task #${msg.data.id}: "${msg.data.title}"`);
+        } else if (msg.event === "task_deleted") {
+          tasks = tasks.filter((t) => t.id !== msg.data.id);
+          renderTasks();
+          logEvent(`Deleted task #${msg.data.id}`);
+        }
+      };
+
+      ws.onclose = () => {
+        wsStatusEl.textContent = "Reconnecting...";
+        wsStatusEl.classList.remove("live");
+        setTimeout(connectWebSocket, 1500);
+      };
+    }
+
+    connectWebSocket();
+  </script>
+</body>
+</html>
