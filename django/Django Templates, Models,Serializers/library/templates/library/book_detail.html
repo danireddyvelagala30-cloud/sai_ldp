@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}{{ book.title }} | Library Practice{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <h1>{{ book.title }}</h1>
+        <p class="muted">
+            Author: <strong>{{ book.author.name }}</strong> ({{ book.author.email }})
+            &middot; ISBN: {{ book.isbn }}
+        </p>
+
+        <p>{{ book.summary|default:"No summary provided."|linebreaksbr }}</p>
+
+        <ul>
+            <li>Published: {{ book.published_date|date:"F j, Y" }}</li>
+            <li>Pages: {{ book.pages }} ({{ book.reading_tier }}{% if book.is_long_read %} - Long Read{% endif %})</li>
+            <li>Price: ${{ book.price|floatformat:2 }}</li>
+            <li>Status: {% if book.is_available %}Available{% else %}Unavailable{% endif %}</li>
+        </ul>
+
+        <p>
+            Genres:
+            {% for genre in book.genres.all %}
+                <span class="badge">{{ genre.name }}</span>
+            {% empty %}
+                <span class="muted">None</span>
+            {% endfor %}
+        </p>
+
+        <div class="filter-bar">
+            <a href="{% url 'library:book_update' book.pk %}" class="btn">Edit Book</a>
+            <a href="{% url 'library:api_book_detail' book.pk %}" class="btn btn-secondary">View JSON API</a>
+            <a href="{% url 'library:book_list' %}" class="btn btn-secondary">Back to List</a>
+        </div>
+    </div>
+{% endblock %}

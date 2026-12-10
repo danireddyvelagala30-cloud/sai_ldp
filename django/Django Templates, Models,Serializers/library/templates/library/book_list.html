@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Books | Library Practice{% endblock %}
+
+{% block content %}
+    <h1>Books ({{ books|length }})</h1>
+
+    <form method="get" class="filter-bar">
+        <input
+            type="text"
+            name="q"
+            value="{{ query }}"
+            placeholder="Search title or author..."
+        >
+        <select name="genre">
+            <option value="">All Genres</option>
+            {% for genre in genres %}
+                <option value="{{ genre.slug }}" {% if genre.slug == selected_genre %}selected{% endif %}>
+                    {{ genre.name }}
+                </option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn">Filter</button>
+        {% if query or selected_genre %}
+            <a href="{% url 'library:book_list' %}" class="btn btn-secondary">Reset</a>
+        {% endif %}
+    </form>
+
+    <div class="card-grid">
+        {% for book in books %}
+            {% include "library/partials/book_card.html" with book=book %}
+        {% empty %}
+            <p class="muted">
+                No books found. <a href="{% url 'library:book_create' %}">Add the first book</a>.
+            </p>
+        {% endfor %}
+    </div>
+{% endblock %}
